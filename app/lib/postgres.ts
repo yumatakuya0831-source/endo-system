@@ -19,6 +19,12 @@ export function getPostgresPool() {
     connectionString: process.env.DATABASE_URL,
     ssl: process.env.POSTGRES_SSL === "disable" ? false : { rejectUnauthorized: false },
     types: postgresTypes,
+    // 接続・クエリが無期限に待たないようにする（DB起床待ち等で保存が
+    // 完了も失敗もしないまま止まるのを防ぎ、失敗として画面に出す）。
+    connectionTimeoutMillis: 10_000,
+    query_timeout: 20_000,
+    idleTimeoutMillis: 30_000,
+    max: 5,
   });
 
   return pool;

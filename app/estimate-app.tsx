@@ -81,6 +81,8 @@ export default function EstimateApp() {
   const [passwordRecovery, setPasswordRecovery] = useState(() => isPasswordRecoveryUrl());
   const [notice, setNotice] = useState("");
   const noticeTimer = useRef<number | undefined>(undefined);
+  // サーバー保存は1件ずつ順番に送る（重なった保存が古い状態で上書きするのを防ぐ）。
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
   // sticky=true の通知は自動で消さない（保存失敗など、見落とすとデータ消失につながる通知用）。
   const notify = (text: string, sticky = false) => {
     setNotice(text);
@@ -160,11 +162,14 @@ export default function EstimateApp() {
       // 成功表示はサーバー保存が完了してから出す。失敗時はサーバーのエラー内容とともに
       // 消えない通知で知らせる（従来は成功表示の直後に失敗通知が上書き・自動消去され、
       // 保存できていないことに気づけない状態だった）。
-      void saveRemoteAppState(next)
+      notify("保存中…", true);
+      saveQueue.current = saveQueue.current
+        .catch(() => undefined)
+        .then(() => saveRemoteAppState(next))
         .then(() => notify(message))
         .catch((error: unknown) => {
           const detail = error instanceof Error && error.message ? `（${error.message}）` : "";
-          notify(`サーバーへ保存できませんでした${detail}。このままでは再読み込みで消える可能性があります。`, true);
+          notify(`サーバーへ保存できませんでした${detail}。もう一度「保存」を押してください。このままでは再読み込みで消える可能性があります。`, true);
         });
     } else {
       notify(message);
