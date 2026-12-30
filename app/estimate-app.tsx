@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { createContext, useContext, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   type AppState, type Estimate, type EstimateItem, type EstimatePlace, type Invoice,
   createId, estimateTotals, initialState, invoiceTotal, itemLabor, itemMaterial, itemTotal, money,
 } from "./lib/domain";
-import { deleteRemoteRecord, isRemoteDataConfigured, loadRemoteAppState, saveRemoteAppState } from "./lib/data-client";
+import { deleteRemoteRecord as deleteOnServer, isRemoteDataConfigured, loadRemoteAppState, saveRemoteAppState } from "./lib/data-client";
 import {
   type AppSession,
   confirmPasswordReset,
@@ -70,7 +70,12 @@ function Icon({ name }: { name: string }) {
   return <span className="icon" aria-hidden="true">{icons[name]}</span>;
 }
 
+const DeleteRecordContext = createContext(deleteOnServer);
+const skipDelete = async () => {};
+
 export default function EstimateApp() {
+  const [demoMode, setDemoMode] = useState(false);
+  const deleteRemoteRecord = demoMode ? skipDelete : deleteOnServer;
   const [state, setState] = useState<AppState>(initialState);
   const [view, setView] = useState<View>("dashboard");
   const [editing, setEditing] = useState<Estimate | null>(null);
@@ -152,6 +157,10 @@ export default function EstimateApp() {
 
   const persist = (next: AppState, message: string) => {
     setState(next);
+    if (demoMode) {
+      notify("デモモードのため保存されません");
+      return;
+    }
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
@@ -177,7 +186,8 @@ export default function EstimateApp() {
   };
 
   const signOut = async () => {
-    await logout();
+    if (!demoMode) await logout();
+    setDemoMode(false);
     setSession(null);
     setLoading(false);
     setState(initialState);
@@ -261,14 +271,17 @@ export default function EstimateApp() {
     }} />;
   }
 
-  if (!session) {
-    return <LoginScreen onLoggedIn={(nextSession) => {
+  if (!session && !demoMode) {
+    return <LoginScreen onDemo={() => {
+      setState(clone(initialState));
+      setDemoMode(true);
+    }} onLoggedIn={(nextSession) => {
       setSession(nextSession);
       setLoading(true);
     }} />;
   }
 
-  return <div className="app-shell">
+  return <DeleteRecordContext.Provider value={deleteRemoteRecord}><div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">積</div><div><strong>積算ノート</strong><small>ESTIMATE STUDIO</small></div></div>
       <nav>{navigation.map((item) => <button key={item.id} className={view === item.id || (view === "editor" && item.id === "estimates") || (view === "invoicePreview" && item.id === "invoices") ? "active" : ""} onClick={() => setView(item.id)}><Icon name={item.icon} />{item.label}</button>)}</nav>
@@ -276,7 +289,7 @@ export default function EstimateApp() {
     </aside>
 
     <main>
-      <header className="topbar"><div><span className="crumb">積算ノート</span><span className="slash">/</span><strong>{view === "editor" ? editing?.estimateNo : view === "invoicePreview" ? previewInvoice?.invoiceNo : navigation.find((n) => n.id === view)?.label}</strong></div><span className="demo-pill">● デモ環境</span></header>
+      <header className="topbar"><div><span className="crumb">積算ノート</span><span className="slash">/</span><strong>{view === "editor" ? editing?.estimateNo : view === "invoicePreview" ? previewInvoice?.invoiceNo : navigation.find((n) => n.id === view)?.label}</strong></div><span className="demo-pill">● {demoMode ? "デモモード（ダミーデータ・保存されません）" : "本番環境"}</span></header>
       {loading ? <div className="loading">データを準備しています…</div> : <div className="content">
         {view === "dashboard" && <Dashboard state={state} total={totalInvoiceValue} openEditor={openEditor} setView={setView} />}
         {view === "estimates" && <EstimateList estimates={state.estimates} query={query} setQuery={setQuery} openEditor={openEditor} completeEstimate={completeEstimate} deleteEstimate={deleteEstimate} />}
@@ -287,10 +300,10 @@ export default function EstimateApp() {
       </div>}
     </main>
     {notice && <div className="toast">{notice}</div>}
-  </div>;
+  </div></DeleteRecordContext.Provider>;
 }
 
-function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: AppSession) => void }) {
+function LoginScreen({ onLoggedIn, onDemo }: { onDemo: () => void; onLoggedIn: (session: AppSession) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -334,6 +347,7 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: AppSession) => void
         {!resetMode && <label>パスワード<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label>}
         {message && <p className="auth-error">{message}</p>}
         <button className="primary" disabled={loading}>{loading ? "確認中…" : resetMode ? "再設定メールを送信" : "ログイン"}</button>
+        {!resetMode && <button type="button" className="secondary" disabled={loading} onClick={onDemo}>デモで入る（ダミーデータ・保存されません）</button>}
         <button type="button" className="text-button auth-switch" onClick={() => { setResetMode((current) => !current); setMessage(""); }}>{resetMode ? "ログインに戻る" : "パスワードを忘れた方"}</button>
       </form>
     </section>
@@ -497,6 +511,7 @@ function EstimateRow({ item, index, placeId, move, updateItem, remove }: { item:
 }
 
 function InvoiceList({ state, persist, onPreview }: { state: AppState; persist: (s: AppState, m: string) => void; onPreview: (invoice: Invoice) => void }) {
+  const deleteRemoteRecord = useContext(DeleteRecordContext);
   const groups = Object.entries(state.invoices.reduce<Record<string, typeof state.invoices>>((acc, invoice) => { (acc[invoice.companyName] ??= []).push(invoice); return acc; }, {}));
   const toggleEstimateNo = (invoice: Invoice, showEstimateNo: boolean) => {
     persist({ ...state, invoices: state.invoices.map((item) => item.id === invoice.id ? { ...item, showEstimateNo } : item) }, "元見積の表示設定を保存しました");
@@ -594,6 +609,7 @@ function parseCsv(text: string) {
 }
 
 function MasterPanel({ state, persist, tab, setTab, session }: { state: AppState; persist: (s: AppState, m: string) => void; tab: string; setTab: (t: string) => void; session: AppSession | null }) {
+  const deleteRemoteRecord = useContext(DeleteRecordContext);
   const [editingCompanyId, setEditingCompanyId] = useState<string | null>(null);
   const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
   const [editingWorkId, setEditingWorkId] = useState<string | null>(null);
@@ -737,6 +753,7 @@ function DataImportPanel({ state, persist }: { state: AppState; persist: (s: App
 }
 
 function PlaceTemplateManager({ state, persist }: { state: AppState; persist: (s: AppState, m: string) => void }) {
+  const deleteRemoteRecord = useContext(DeleteRecordContext);
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
 
   const updateTemplate = (templateId: string, updates: Partial<AppState["placeTemplates"][number]>) => {
