@@ -22,6 +22,8 @@ export async function loadRemoteAppState(): Promise<AppState> {
 export async function saveRemoteAppState(state: AppState): Promise<void> {
   const response = await fetch("/api/app-state", {
     method: "PUT",
+    // 応答が返らない保存を無期限に待たず、失敗として扱う。
+    signal: AbortSignal.timeout(30_000),
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(state),
