@@ -1,19 +1,3 @@
-
-/* Only the estimate editor uses the horizontal application menu. */
-@media screen {
-  .app-shell:has(.ue) { display:block; background:#eff3f8; }
-  .app-shell:has(.ue) .content { padding:0; max-width:none; }
-  .app-shell:has(.ue) .topbar { position:static; height:auto; padding:6px 3%; background:#f3f6fa; }
-  .app-shell:has(.ue) .sidebar {
-    position:static; width:100%; display:flex; flex-direction:row; align-items:center;
-    gap:20px; background:#102741; color:white; padding:9px 3%; overflow:auto; height:auto;
-  }
-  .app-shell:has(.ue) .sidebar .brand { margin:0; display:flex; gap:8px; white-space:nowrap; font-size:15px; align-items:center }
-  .app-shell:has(.ue) .sidebar .brand small,.app-shell:has(.ue) .sidebar .brand br { display:none }
-  .app-shell:has(.ue) .sidebar :is(nav,.nav) { display:flex; gap:6px; margin:0; position:static; background:none; padding:0; width:auto; }
-  .app-shell:has(.ue) .sidebar :is(nav button,.nav a) { color:white; padding:9px 12px; white-space:nowrap; font-size:13px; width:auto; }
-  .app-shell:has(.ue) .sidebar-bottom { margin:0 0 0 auto; padding:0; border:0; display:flex; white-space:nowrap; }
-}
 .ue {
   --navy:#142e4a; --gold:#edcc92; --accent:#163b5d; --line:#dce4ed;
   color:#172e49; background:#eff3f8; padding:0 3% 22px; font:14px/1.55 "Segoe UI","Yu Gothic UI",Meiryo,sans-serif;
