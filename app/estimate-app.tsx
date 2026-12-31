@@ -1,4 +1,5 @@
 "use client";
+import { EditorNav, LinePicker, QuantityStep, nextCell, useEditorView } from "./editor-ui";
 
 import { createContext, useContext, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -467,11 +468,15 @@ function EstimateEditor({ state, estimate, setEstimate, save, back }: { state: A
   const totals = estimateTotals(estimate);
   const [placeType, setPlaceType] = useState(state.placeTemplates[0]?.id ?? "");
   const [workCategory, setWorkCategory] = useState("トイレ工事");
-  const update = (patch: Partial<Estimate>) => setEstimate({ ...estimate, ...patch });
+  const update = (patch: Partial<Estimate>) => {
+    if (patch.places && patch.places.some((place, index) => place !== estimate.places[index])) remember();
+    setEstimate({ ...estimate, ...patch });
+  };
   const updatePlace = (placeId: string, fn: (place: EstimatePlace) => EstimatePlace) => update({ places: estimate.places.map((p) => p.id === placeId ? fn(p) : p) });
   const addPlace = () => {
     const template = state.placeTemplates.find((p) => p.id === placeType); if (!template) return;
     const place: EstimatePlace = { id: createId("ep"), name: template.name, items: template.materials.map((m, i) => ({ id: createId("ei"), sourceId: m.id, type: "material", name: m.name, specification: "必須材料", quantity: m.quantity, unit: m.unit, materialCost: m.materialCost, laborCost: 0, sortOrder: i, required: true })) };
+    setSelectedPlace(place.id); view.setFilter("");
     update({ places: [...estimate.places, place] });
   };
   const addWork = (placeId: string, workId: string) => {
@@ -482,28 +487,98 @@ function EstimateEditor({ state, estimate, setEstimate, save, back }: { state: A
   const move = (placeId: string, from: number, to: number) => {
     if (to < 0) return; updatePlace(placeId, (p) => { if (to >= p.items.length) return p; const items = [...p.items]; const [picked] = items.splice(from, 1); items.splice(to, 0, picked); return { ...p, items: items.map((i, index) => ({ ...i, sortOrder: index })) }; });
   };
-  return <><div className="editor-head"><button className="back" onClick={back}><Icon name="back" /></button><div><p className="eyebrow">{estimate.estimateNo}</p><h1>見積書を編集</h1></div><div className="editor-actions"><span className={`status ${estimate.status}`}>{estimate.status === "completed" ? "作成済み" : "下書き"}</span><button className="primary" onClick={save}><Icon name="save" />保存する</button></div></div>
-    <section className="panel form-panel"><div className="section-title"><span>01</span><div><h2>基本情報</h2><p>顧客と工事場所を入力します</p></div></div><div className="form-grid">
+
+  const view = useEditorView();
+  const [selectedPlace, setSelectedPlace] = useState("");
+  const active = estimate.places.find(p => p.id === selectedPlace) ?? estimate.places[0];
+  const [showInfo, setShowInfo] = useState(!estimate.projectName || !estimate.siteAddress);
+  const bulk = view.mode === "bulk";
+  const review = view.mode === "preview";
+  const search = view.mode === "search";
+  const places = bulk ? estimate.places : active ? [active] : [];
+  const [history, setHistory] = useState<EstimatePlace[][]>([]);
+  function remember() {
+    setHistory(previous => [...previous.slice(-39), estimate.places]);
+  }
+  const issues = estimate.places.flatMap(p => p.items.filter(i => !i.quantity || !itemTotal(i)).map(i => ({ place: p, item: i })));
+  return <div className="ue ue-endo" data-touch={view.touch}>
+    <EditorNav view={view} />
+    <div className="ue-banner">
+      <button className="ue-btn" onClick={back} aria-label="見積一覧へ戻る">← 一覧</button>
+      <div><small>積算ノート / {estimate.estimateNo} ・ {estimate.status === "completed" ? "作成済み" : "下書き"}</small>
+        <h1>{estimate.projectName || "見積書を編集"}</h1><span>{estimate.customerName} {estimate.siteAddress}</span></div>
+      <button className="ue-gold" onClick={save}><Icon name="save" />保存する</button>
+    </div>
+    <div className="ue-summary">
+      <div>材料費<strong>{money(totals.material)}</strong></div>
+      <div>労務費<strong>{money(totals.labor)}</strong></div>
+      <div>見積合計（税別）<strong>{money(totals.total)}</strong></div>
+    </div>
+    <details className="ue-base" open={showInfo} onToggle={event => setShowInfo(event.currentTarget.open)}>
+      <summary>基本情報を編集 <span>{estimate.projectName || "工事件名を入力してください"}</span></summary>
+          <section className="panel form-panel"><div className="section-title"><span>01</span><div><h2>基本情報</h2><p>顧客と工事場所を入力します</p></div></div><div className="form-grid">
       <label>顧客<select value={estimate.customerId} onChange={(e) => { const c = state.customers.find((x) => x.id === e.target.value); if (c) update({ customerId: c.id, customerName: c.name, customerAddress: c.address }); }}>{state.customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label>工事件名<input value={estimate.projectName} onChange={(e) => update({ projectName: e.target.value })} placeholder="例：2階トイレ改修工事" /></label>
       <label className="wide">工事場所住所<input value={estimate.siteAddress} onChange={(e) => update({ siteAddress: e.target.value })} placeholder="東京都…" /></label>
     </div></section>
-    <section className="panel form-panel"><div className="section-title"><span>02</span><div><h2>場所と見積明細</h2><p>場所を選ぶと必須材料がすべて自動で追加されます</p></div></div>
+    </details>
+    <div className="ue-tools ue-place-tools">
       <div className="add-place"><select value={placeType} onChange={(e) => setPlaceType(e.target.value)}>{state.placeTemplates.map((p) => <option key={p.id} value={p.id}>{p.name}（必須材料 {p.materials.length}件）</option>)}</select><button className="outline" onClick={addPlace}><Icon name="plus" />場所を追加</button></div>
-      {estimate.places.length === 0 && <div className="empty dashed">まず見積対象の場所を追加してください</div>}
-      {estimate.places.map((place) => <div className="place-block" key={place.id}><div className="place-head"><div><span className="place-dot">⌖</span><input value={place.name} aria-label="場所名" onChange={(e) => updatePlace(place.id, (p) => ({ ...p, name: e.target.value }))} /><small>{place.items.length}項目</small></div><strong>{money(place.items.reduce((s, i) => s + itemTotal(i), 0))}</strong></div>
-        <div className="work-picker"><label>工事内容<select value={workCategory} onChange={(e) => setWorkCategory(e.target.value)}>{[...new Set(state.workItems.map((w) => w.category))].map((c) => <option key={c}>{c}</option>)}</select></label><div>{state.workItems.filter((w) => w.category === workCategory).map((w) => <button key={w.id} className={place.items.some((i) => i.sourceId === w.id) ? "selected" : ""} onClick={() => addWork(place.id, w.id)}>{place.items.some((i) => i.sourceId === w.id) ? "✓ " : "+ "}{w.name}</button>)}</div><button className="outline small" onClick={() => addManual(place.id)}>＋ 手入力項目</button></div>
-        <div className="item-table"><div className="item-row item-header"><span></span><span>項目 / 仕様</span><span>数量</span><span>材料費</span><span>労務費</span><span>金額</span><span></span></div>{place.items.map((item, index) => <EstimateRow key={item.id} item={item} index={index} placeId={place.id} move={move} updateItem={(patch) => updatePlace(place.id, (p) => ({ ...p, items: p.items.map((i) => i.id === item.id ? { ...i, ...patch } : i) }))} remove={() => updatePlace(place.id, (p) => ({ ...p, items: p.items.filter((i) => i.id !== item.id) }))} />)}</div>
-      </div>)}
-    </section>
-    <div className="totals-bar"><div><span>材料費</span><strong>{money(totals.material)}</strong></div><div><span>労務費</span><strong>{money(totals.labor)}</strong></div><div className="grand"><span>見積合計 <small>（税別）</small></span><strong>{money(totals.total)}</strong></div><button className="primary" onClick={save}>保存する</button></div>
-  </>;
+      {!review && <input type="search" aria-label="絞り込み" placeholder={search ? "工事項目を検索" : "明細を絞り込み"} value={view.filter} onChange={e => view.setFilter(e.target.value)} />}
+      {active && !search && <button className="ue-btn" onClick={() => view.changeMode("search")}>＋ 工事を追加</button>}
+    </div>
+    {!active && <p className="empty dashed">まず見積対象の場所を追加してください。必須材料も自動で追加されます。</p>}
+    <div className={bulk ? "ue-bulk" : "ue-work"}>
+      {!bulk && active && <aside className="ue-groups"><h2>場所別明細</h2>
+        {estimate.places.map(p => <button key={p.id} aria-pressed={p === active} onClick={() => { setSelectedPlace(p.id); view.setFilter(""); }}>
+          {p.name}<small>{money(p.items.reduce((s, i) => s + itemTotal(i), 0))}</small></button>)}
+      </aside>}
+      <div className={review ? "ue-review" : "ue-list"} onKeyDownCapture={view.single ? undefined : nextCell}>
+        {places.map(place => {
+          const items = place.items.filter(item => search || review || view.matches(item.name, item.specification));
+          const chosen = items.find(item => item.id === view.line) ?? items[0];
+          return <div className="place-block" key={place.id}>
+            <div className="place-head"><div><span className="place-dot">⌖</span><input value={place.name} aria-label="場所名" onChange={(e) => updatePlace(place.id, (p) => ({ ...p, name: e.target.value }))} /><small>{place.items.length}項目</small></div><strong>{money(place.items.reduce((s, i) => s + itemTotal(i), 0))}</strong></div>
+            {search && <div className="work-picker"><label>工事内容<select value={workCategory} onChange={(e) => setWorkCategory(e.target.value)}>{[...new Set(state.workItems.map((w) => w.category))].map((c) => <option key={c}>{c}</option>)}</select></label><div>{state.workItems.filter((w) => w.category === workCategory && view.matches(w.name)).map((w) => <button key={w.id} className={place.items.some((i) => i.sourceId === w.id) ? "selected" : ""} onClick={() => addWork(place.id, w.id)}>{place.items.some((i) => i.sourceId === w.id) ? "✓ " : "+ "}{w.name} 材料 {money(w.materialCost)} / 労務 {money(w.laborCost)}</button>)}</div><button className="outline small" onClick={() => addManual(place.id)}>＋ 手入力項目</button></div>}
+            {!search && <div className="ue-tools ue-add">
+              <button className="ue-btn" onClick={() => addManual(place.id)}>＋ 手入力項目</button>
+              {bulk && <button className="ue-btn" onClick={() => { setSelectedPlace(place.id); view.changeMode("search"); }}>単価検索</button>}
+            </div>}
+            <div className={view.single ? "ue-single" : "ue-lines"}>
+              {view.single && chosen && <LinePicker lines={items.map(i => ({ id: i.id, name: i.name, amount: money(itemTotal(i)) }))} selected={chosen.id} pick={view.setLine} />}
+              <div className="ue-scroll">
+                {!items.length ? <p className="ue-empty">{place.items.length ? "該当する明細はありません" : "工事または手入力項目を追加してください"}</p> :
+                <div className="item-table" onFocus={() => { if (bulk) setSelectedPlace(place.id); }}><div className="item-row item-header"><span></span><span>項目 / 仕様</span><span>数量</span><span>材料費</span><span>労務費</span><span>金額</span><span></span></div>{place.items.map((item, index) => (view.single ? item === chosen : search || review || view.matches(item.name, item.specification)) && <EstimateRow single={view.single} selectLine={() => view.setLine(item.id)} key={item.id} item={item} index={index} placeId={place.id} move={move} updateItem={(patch) => updatePlace(place.id, (p) => ({ ...p, items: p.items.map((i) => i.id === item.id ? { ...i, ...patch } : i) }))} remove={() => updatePlace(place.id, (p) => ({ ...p, items: p.items.filter((i) => i.id !== item.id) }))} />)}</div>}
+              </div>
+            </div>
+          </div>;
+        })}
+        {review && <section className="ue-paper"><h2>御 見 積 書</h2>
+          <p>{estimate.customerName}</p><h3>{estimate.projectName}</h3>
+          {estimate.places.map(p => <div key={p.id}><strong>{p.name}</strong><b>{money(p.items.reduce((s,i) => s + itemTotal(i), 0))}</b></div>)}
+          <div>合計（税別）<b>{money(totals.total)}</b></div>
+        </section>}
+      </div>
+    </div>
+    <div className="ue-footer">
+      <button className="ue-btn" disabled={!history.length} onClick={() => {
+        update({ places: history[history.length - 1] }); setHistory(history.slice(0,-1)); view.setFilter("");
+      }}>↶ 明細を戻す</button>
+      <button className="ue-btn" onClick={() => {
+        if (!issues.length) { window.alert("数量または金額が 0 の明細はありません。"); return; }
+        setSelectedPlace(issues[0].place.id); view.setLine(issues[0].item.id); view.changeMode("items");
+        window.alert(issues.map(({place,item}) => place.name + " / " + item.name + "（数量または金額が 0）").join("\n"));
+      }}>金額チェック {issues.length ? "・" + issues.length : ""}</button>
+      <strong>合計 {money(totals.total)}</strong><button className="ue-btn" onClick={save}>保存する</button>
+    </div>
+  </div>;
 }
 
-function EstimateRow({ item, index, placeId, move, updateItem, remove }: { item: EstimateItem; index: number; placeId: string; move: (p: string, f: number, t: number) => void; updateItem: (p: Partial<EstimateItem>) => void; remove: () => void }) {
-  return <div className="item-row" draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", String(index))} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); move(placeId, Number(e.dataTransfer.getData("text/plain")), index); }}>
+
+function EstimateRow({ single, selectLine, item, index, placeId, move, updateItem, remove }: { single: boolean; selectLine: () => void; item: EstimateItem; index: number; placeId: string; move: (p: string, f: number, t: number) => void; updateItem: (p: Partial<EstimateItem>) => void; remove: () => void }) {
+  return <div className="item-row" onFocus={selectLine} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", String(index))} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); move(placeId, Number(e.dataTransfer.getData("text/plain")), index); }}>
     <span className="grip" title="ドラッグして並べ替え"><Icon name="grip" /></span><span className="item-name"><input value={item.name} onChange={(e) => updateItem({ name: e.target.value })} /><input className="sub-input" value={item.specification} onChange={(e) => updateItem({ specification: e.target.value })} /><small className={`type ${item.type}`}>{item.required ? "必須材料" : item.type === "work" ? "工事マスタ" : "手入力"}</small></span>
-    <span className="quantity"><CalculatorInput value={item.quantity} onChange={(quantity) => updateItem({ quantity })} label="数量" /><input value={item.unit} onChange={(e) => updateItem({ unit: e.target.value })} /></span>
+    <span className="quantity">{single && <QuantityStep value={item.quantity} change={quantity => updateItem({quantity})} delta={-1} />}<CalculatorInput value={item.quantity} onChange={(quantity) => updateItem({ quantity })} label="数量" />{single && <QuantityStep value={item.quantity} change={quantity => updateItem({quantity})} delta={1} />}<input aria-label="単位" value={item.unit} onChange={(e) => updateItem({ unit: e.target.value })} /></span>
     <span><CalculatorInput className="cost" value={item.materialCost} onChange={(materialCost) => updateItem({ materialCost })} label="材料費" /><small>{money(itemMaterial(item))}</small></span>
     <span><CalculatorInput className="cost" value={item.laborCost} onChange={(laborCost) => updateItem({ laborCost })} label="労務費" /><small>{money(itemLabor(item))}</small></span>
     <strong>{money(itemTotal(item))}</strong><span className="row-actions"><button onClick={() => move(placeId, index, index - 1)} aria-label="上へ">↑</button><button onClick={() => move(placeId, index, index + 1)} aria-label="下へ">↓</button>{!item.required && <button className="danger" onClick={remove} aria-label="削除">×</button>}</span>

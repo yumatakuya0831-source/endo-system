@@ -1,0 +1,179 @@
+
+/* Only the estimate editor uses the horizontal application menu. */
+@media screen {
+  .app-shell:has(.ue) { display:block; background:#eff3f8; }
+  .app-shell:has(.ue) .content { padding:0; max-width:none; }
+  .app-shell:has(.ue) .topbar { position:static; height:auto; padding:6px 3%; background:#f3f6fa; }
+  .app-shell:has(.ue) .sidebar {
+    position:static; width:100%; display:flex; flex-direction:row; align-items:center;
+    gap:20px; background:#102741; color:white; padding:9px 3%; overflow:auto; height:auto;
+  }
+  .app-shell:has(.ue) .sidebar .brand { margin:0; display:flex; gap:8px; white-space:nowrap; font-size:15px; align-items:center }
+  .app-shell:has(.ue) .sidebar .brand small,.app-shell:has(.ue) .sidebar .brand br { display:none }
+  .app-shell:has(.ue) .sidebar :is(nav,.nav) { display:flex; gap:6px; margin:0; position:static; background:none; padding:0; width:auto; }
+  .app-shell:has(.ue) .sidebar :is(nav button,.nav a) { color:white; padding:9px 12px; white-space:nowrap; font-size:13px; width:auto; }
+  .app-shell:has(.ue) .sidebar-bottom { margin:0 0 0 auto; padding:0; border:0; display:flex; white-space:nowrap; }
+}
+.ue {
+  --navy:#142e4a; --gold:#edcc92; --accent:#163b5d; --line:#dce4ed;
+  color:#172e49; background:#eff3f8; padding:0 3% 22px; font:14px/1.55 "Segoe UI","Yu Gothic UI",Meiryo,sans-serif;
+  font-variant-numeric:tabular-nums; min-width:0;
+}
+.ue * { box-sizing:border-box }
+.ue :is(button,input,select,a) { touch-action:manipulation; scroll-margin-block:96px }
+.ue button { cursor:pointer }
+.ue button:disabled { opacity:.48; cursor:default }
+.ue :is(button,input,select,a):focus-visible { outline:2px solid #3082cd; outline-offset:2px }
+.ue .ue-nav,.ue-banner,.ue-tools,.ue-footer { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.ue .ue-nav {
+  margin:0 -3.192%; padding:0 3%; background:white; position:sticky; top:0; z-index:6;
+  border-bottom:1px solid var(--line); gap:4px;
+}
+.ue .ue-nav button,.ue .ue-picker button,.ue .ue-groups button {
+  background:transparent; color:#425773; font:inherit; font-weight:600; border:0;
+  border-radius:8px; padding:12px; text-align:left;
+}
+.ue .ue-nav button { padding:16px 20px; border-radius:0 }
+.ue .ue-nav button[aria-pressed=true] { box-shadow:inset 0 -4px #c79a57; background:#f2f6fb; color:var(--navy) }
+.ue .ue-nav select,.ue .ue-tools input[type=search] { background:white; border:1px solid #cdd8e3; color:var(--navy); border-radius:8px; padding:9px 12px; font-size:14px; min-width:0; width:auto; margin-left:auto }
+.ue .ue-nav select { max-width:175px }
+.ue .ue-gold,.ue .ue-btn,.ue .ue-step {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--line);
+  padding:10px 15px; background:white; color:var(--navy); border-radius:8px; font:inherit; font-weight:600; text-decoration:none;
+}
+.ue .ue-gold { background:var(--gold); border-color:var(--gold) }
+.ue button:hover:not(:disabled) { box-shadow:inset 0 0 0 2px #b49561 }
+.ue .ue-banner { margin:0 -3.192% -48px; padding:20px 3% 68px; background:var(--navy); color:white; }
+.ue-banner > div { flex:1; min-width:190px; overflow-wrap:anywhere }
+.ue-banner small { color:var(--gold); font-size:13px; font-weight:600; letter-spacing:.06em }
+.ue-banner span { color:#d0dbe8; font-size:13px }
+.ue .ue-banner h1 { margin:3px 0; font-size:24px; color:white; letter-spacing:.03em }
+.ue-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:16px }
+.ue-summary > div,.ue-base,.ue-groups,.ue-list,.ue-section,.ue-paper,.ue-review > .place-block {
+  padding:16px 20px; background:#fff; border:1px solid var(--line); border-radius:13px;
+  min-width:0; box-shadow:0 4px 16px #112d4906;
+}
+.ue-summary > div { color:#526579; font-size:14px }
+.ue-summary strong { display:block; font-size:clamp(21px,2vw,30px); color:var(--navy); overflow-wrap:anywhere }
+.ue-summary > div:last-child { background:linear-gradient(110deg,#204568,#142e4a); color:white; border-color:#48617c }
+.ue-summary > div:last-child strong { color:#f1cf93 }
+.ue-base { margin-bottom:14px; padding:12px 18px }
+.ue-base summary { cursor:pointer; font-weight:700 }
+.ue-base summary span { color:#586e85; font-size:13px; font-weight:400 }
+.ue-base[open] summary { margin-bottom:14px }
+.ue .ue-tools { margin-bottom:12px; gap:10px }
+.ue .ue-place-tools .add-place { margin:0; background:none; padding:0; flex-wrap:wrap }
+.ue .ue-tools .ue-btn:last-child,.ue .ue-footer .ue-btn:last-child { color:white; background:var(--navy) }
+.ue-work { display:grid; grid-template-columns:208px minmax(0,1fr); align-items:start; gap:16px }
+.ue-groups { padding:12px; position:sticky; top:72px; max-height:calc(100dvh - 160px); overflow:auto }
+.ue .ue-groups h2 { font-size:16px; margin:6px 10px 10px }
+.ue .ue-groups button,.ue .ue-picker > button { width:100%; display:block; overflow-wrap:anywhere }
+.ue .ue-groups small,.ue .ue-picker small { display:block; color:#52667d; font-size:13px }
+.ue .ue-groups [aria-pressed=true],.ue .ue-picker [aria-pressed=true] { background:var(--navy); color:white; box-shadow:inset 4px 0 #dbb676 }
+.ue [aria-pressed=true] small { color:var(--gold) }
+.ue .ue-section,.ue .place-block { margin:0 0 12px; padding:0; overflow:hidden }
+.ue-section > .ue-tools { padding:12px; margin:0; background:#f3f6fa; justify-content:space-between }
+.ue .ue-list { padding:14px; min-width:0 }
+.ue .ue-lines,.ue-single,.ue-scroll,.ue .table-wrap { min-width:0; max-width:100%; overflow:auto }
+.ue .ue-empty { text-align:center; padding:22px; color:#54677e }
+.ue .ue-add { padding:9px 12px 0 }
+.ue .place-head { background:#eef3f9; gap:6px; flex-wrap:wrap }
+.ue .place-head input { width:180px; max-width:100% }
+.ue .work-picker > div button { font-size:13px; padding:10px; border-radius:7px }
+.ue .item-row { grid-template-columns:23px minmax(155px,1fr) 110px 105px 105px 100px 90px; gap:8px; font-size:14px }
+.ue .item-table { min-width:800px }
+.ue .item-row > span > small { font-size:12px }
+.ue .quantity .calculator-field input { width:100% }
+.ue .ue-bulk .item-row { padding-block:5px }
+.ue .ue-bulk .item-row input { padding:4px }
+.ue .ue-bulk .ue-list { padding:10px }
+.ue .ue-review { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:14px; min-width:0; align-items:start }
+.ue .ue-paper { background:#fffef9; border-top:4px solid #b49357; overflow-wrap:anywhere }
+.ue-paper h2 { font:600 24px "Yu Mincho",serif; text-align:center }
+.ue-paper > div { display:flex; gap:14px; justify-content:space-between; padding:14px 0; border-bottom:1px solid #dedbd1 }
+.ue .ue-footer { position:sticky; bottom:0; background:white; padding:10px 3%; margin:14px -3.192% -22px; box-shadow:0 -4px 20px #132d4912; border-top:1px solid var(--line); z-index:5 }
+.ue-footer strong { margin-left:auto; font-size:19px }
+.ue .ue-section table { min-width:1080px; width:100% }
+.ue .ue-section :is(td,th) { padding:7px 5px; white-space:nowrap; font-size:13px }
+.ue .ue-section td input:not([type=checkbox]) { padding:8px 5px; min-width:72px; width:100% }
+.ue .ue-section td:first-child input { min-width:126px }
+.ue .ue-section td:nth-child(4) input { min-width:45px; width:48px }
+.ue .ue-section td:nth-child(5) label { display:flex; align-items:center; font-size:12px; white-space:nowrap }
+.ue .ue-section td:nth-child(10) { font-weight:700 }
+.ue .ue-lines td:first-child { position:sticky; left:0; background:white; box-shadow:2px 0 4px #1335570e }
+.ue :is(.item-row,tr):focus-within { background:#edf6ff }
+.ue .ue-single { display:grid; grid-template-columns:minmax(186px, .75fr) minmax(0,1.45fr); gap:14px; padding:12px }
+.ue .ue-picker { max-height:60vh; overflow:auto; min-width:0 }
+.ue-picker .ue-tools { justify-content:space-between; gap:3px }
+.ue .ue-picker .ue-tools button { padding:8px; background:#edf3f9 }
+.ue .ue-single :is(.item-table,.item-row,.table-wrap,table,tbody,tr) { display:block; width:100%; min-width:0; margin:0 }
+.ue .ue-single :is(.item-header,.grip,thead) { display:none }
+.ue .ue-single .item-row > span:not(.grip),.ue .ue-single td {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px;
+  padding:7px 4px; width:100%; background:white; border-bottom:1px solid var(--line); white-space:normal;
+}
+.ue .ue-single td::before,.ue .ue-single .item-row > span::before { margin-right:auto; font-weight:600; font-size:14px }
+.ue-single td:nth-child(1)::before {content:"名称"}
+.ue-single td:nth-child(2)::before {content:"仕様"}
+.ue-single td:nth-child(3)::before,.ue-single .quantity::before {content:"数量"}
+.ue-single td:nth-child(4)::before {content:"単位"}
+.ue-single td:nth-child(5)::before {content:"計算 / 表示"}
+.ue-single td:nth-child(6)::before,.ue-single .item-row > span:nth-child(4)::before {content:"材料費"}
+.ue-single td:nth-child(7)::before,.ue-single .item-row > span:nth-child(5)::before {content:"労務費"}
+.ue-single td:nth-child(8)::before {content:"明細経費"}
+.ue-single td:nth-child(9)::before {content:"単価"}
+.ue-single td:nth-child(10)::before {content:"金額"}
+.ue-single td:nth-child(11)::before {content:"備考"}
+.ue .ue-single td input:not([type=checkbox]),.ue .ue-single .calculator-field { max-width:70%; font-size:17px; min-height:46px }
+.ue .ue-single .item-name input { width:100%; min-height:44px; font-size:16px }
+.ue .ue-single .calculator-field input { min-height:44px; font-size:17px; width:100% }
+.ue .ue-single .item-row > strong { display:block; text-align:right; font-size:22px; margin:10px }
+.ue .ue-single .quantity > input { width:52px }
+.ue .ue-quantity { display:flex; gap:6px; align-items:center }
+.ue .ue-single td .ue-quantity input { max-width:102px; text-align:center }
+.ue .ue-step { min-width:46px; font-size:21px; padding:6px 12px; background:#e8eff6 }
+.ue[data-touch=true] :is(button,select,input:not([type=checkbox])) { min-height:44px }
+.ue[data-touch=true] .row-actions button { min-width:44px }
+.ue[data-touch=true] .row-actions { flex-wrap:wrap }
+.ue .ue-single .row-actions { width:100% }
+@media(max-width:1150px) {
+  .ue { padding-inline:2% }
+  .ue .ue-nav,.ue .ue-banner,.ue .ue-footer { margin-inline:-2.084% }
+  .ue .ue-work { grid-template-columns:minmax(0,1fr); gap:10px }
+  .ue .ue-groups { display:flex; gap:6px; padding:6px; position:static }
+  .ue .ue-groups h2 { display:none }
+  .ue .ue-groups button { white-space:nowrap; width:auto; flex-shrink:0; padding:9px 13px }
+}
+@media(max-width:760px) {
+  .ue .ue-nav { gap:0; padding:3px 1% }
+  .ue .ue-nav button { padding:9px 8px; font-size:13px }
+  .ue .ue-nav select { font-size:12px; max-width:110px; padding:4px }
+  .ue .ue-summary { gap:5px }
+  .ue .ue-summary > div { font-size:12px; padding:10px }
+  .ue .ue-summary strong { font-size:16px }
+  .ue .ue-single,.ue .ue-review { grid-template-columns:minmax(0,1fr) }
+  .ue .ue-picker { max-height:180px }
+  .ue .ue-footer,.ue .ue-tools { gap:6px }
+  .ue .ue-btn { padding:8px; font-size:13px }
+  .ue .ue-banner h1 { font-size:19px }
+  .ue .ue-list { padding:7px }
+  .ue .ue-footer strong { font-size:15px }
+  .ue .ue-base summary span { display:none }
+}
+
+
+.ue .ue-banner .ue-gold span { color:var(--navy) }
+.ue .ue-review .item-table { min-width:0 }
+.ue .ue-review .item-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; padding:12px }
+.ue .ue-review .item-header,.ue .ue-review .grip { display:none }
+.ue .ue-review .item-name,.ue .ue-review .quantity { grid-column:1/-1 }
+.ue .ue-review .quantity::before { content:"数量"; align-self:center; margin-right:12px }
+.ue .ue-review .item-row > span:nth-child(4)::before { content:"材料費" }
+.ue .ue-review .item-row > span:nth-child(5)::before { content:"労務費" }
+.ue .ue-review .row-actions { flex-wrap:wrap }
+.ue .ue-review .item-name { display:flex; flex-wrap:wrap }
+.ue .ue-review .item-name input { width:100%; flex:1 1 140px }
+.ue .ue-review .ue-paper { position:sticky; top:74px }
+.ue .ue-single .item-name { display:flex; flex-direction:column }
+.ue .ue-single .quantity .calculator-field { width:80px }
+.ue .ue-single .row-actions button { width:44px }
